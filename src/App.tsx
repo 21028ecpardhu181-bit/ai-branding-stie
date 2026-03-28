@@ -7,8 +7,8 @@ import ParticleGrid from "./components/ParticleGrid";
 import LandingPage from "./pages/LandingPage";
 import GeneratorPage from "./pages/GeneratorPage";
 import LogoGenerator from "./pages/LogoGenerator";
+import ProjectsPage from "./pages/ProjectsPage";
 import NotFound from "./pages/NotFound";
-
 import ChatBot from "./components/ChatBot";
 
 const queryClient = new QueryClient();
@@ -25,6 +25,7 @@ const App = () => (
           <Route path="/" element={<LandingPage />} />
           <Route path="/generator" element={<GeneratorPage />} />
           <Route path="/logo-generator" element={<LogoGenerator />} />
+          <Route path="/projects" element={<ProjectsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

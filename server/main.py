@@ -269,7 +269,7 @@ Do not include any explanation, only the JSON.
                 print(f"IBM Watson Analysis Error: {e}")
                 # Fallthrough to Gemini fallback
         
-        # Fallback: Use Gemini for Strategy if Watson fails or is missing
+        # Fallback 1: Use Gemini for Strategy if Watson fails or is missing
         if self.gemini_model:
             try:
                 prompt = f"""Generate a strategic brand positioning statement for a {input_data.industry} brand with values '{input_data.values}'.
@@ -283,7 +283,69 @@ Do not include any explanation, only the JSON.
                 print(f"Gemini generation error: {e}")
                 pass
 
-        return {"strategy": "Strategy generation unavailable.", "keywords": []}
+        # Fallback 2: Use Groq (Llama-3.3-70B) for Strategy
+        if self.groq_key:
+            try:
+                print("Generating strategy with Groq (Llama-3.3-70B)...")
+                response = requests.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self.groq_key}",
+                        "Content-Type": "application/json"
+                    },
+                    json={
+                        "model": "llama-3.3-70b-versatile",
+                        "messages": [
+                            {"role": "system", "content": "You are a business strategist. Output ONLY raw text, no markdown."},
+                            {"role": "user", "content": f"""Generate a strategic brand positioning statement for a {input_data.industry} brand.
+                            Values: {input_data.values}. Target Audience: {input_data.audience}. Tone: {input_data.tone}.
+                            Provide a 3-4 sentence strategy including a real-world example of how to apply it.
+                            Output ONLY the raw text string, no formatting."""}
+                        ],
+                        "temperature": 0.7
+                    }
+                )
+                
+                if response.status_code == 200:
+                    content = response.json()['choices'][0]['message']['content']
+                    return {"strategy": content.strip(), "keywords": []}
+                else:
+                    print(f"Groq Strategy Error: {response.text}")
+            except Exception as e:
+                print(f"Groq strategy generation failed: {e}")
+
+        # Final Fallback: Generate a comprehensive strategic planning roadmap
+        print("All AI strategy providers failed. Using built-in strategic planning steps.")
+        planning_steps = [
+            "Identify a real problem",
+            "Define your target customer",
+            "Research the market and competitors",
+            "Validate the idea (test demand)",
+            "Decide your business model",
+            "Plan costs, pricing, and profit margins",
+            "Arrange capital/funding",
+            "Register the business (if required)",
+            "Set up operations (location, suppliers, systems)",
+            "Build brand identity (name, logo, positioning)",
+            "Create marketing channels (online/offline)",
+            "Launch the product/service",
+            "Execute sales process",
+            "Collect customer feedback",
+            "Improve product/service",
+            "Focus on customer retention",
+            "Track revenue and expenses",
+            "Optimize marketing",
+            "Scale operations",
+            "Innovate and adapt continuously"
+        ]
+        strategy_text = f"Strategic Planning Roadmap for {input_data.industry} (targeting {input_data.audience}):\n"
+        for i, step in enumerate(planning_steps, 1):
+            strategy_text += f"\n{i}. {step}"
+        
+        return {
+            "strategy": strategy_text,
+            "keywords": [input_data.industry.lower(), input_data.audience.lower(), "growth", "strategy", "innovation"]
+        }
 
     async def analyze_tone(self, input_data: BrandInput):
         # Fallback if key is missing
@@ -577,6 +639,29 @@ async def forge_generate_endpoint(input_data: ContentForgeInput):
     if "error" in res:
         raise HTTPException(status_code=500, detail=res["error"])
     return res
+
+@app.get("/api/projects")
+async def get_projects():
+    try:
+        conn = sqlite3.connect('brand_forge.db')
+        conn.row_factory = sqlite3.Row
+        c = conn.cursor()
+        c.execute("SELECT * FROM projects ORDER BY created_at DESC")
+        rows = c.fetchall()
+        
+        projects = []
+        for row in rows:
+            projects.append({
+                "id": row["id"],
+                "input": json.loads(row["input"]),
+                "result": json.loads(row["result"]),
+                "createdAt": row["created_at"]
+            })
+        conn.close()
+        return projects
+    except Exception as e:
+        print(f"Error fetching projects: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/health")
 def health_check():

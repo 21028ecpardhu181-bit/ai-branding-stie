@@ -32,6 +32,10 @@ const ParticleGrid = () => {
 
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Get primary color from CSS variables
+      const primaryHSL = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+      const color = `hsl(${primaryHSL})`;
 
       particles.forEach((p, i) => {
         p.x += p.vx;
@@ -41,7 +45,7 @@ const ParticleGrid = () => {
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = `hsla(185, 80%, 45%, ${p.alpha})`;
+        ctx.fillStyle = `hsla(${primaryHSL}, ${p.alpha})`;
         ctx.fill();
 
         for (let j = i + 1; j < particles.length; j++) {
@@ -52,7 +56,7 @@ const ParticleGrid = () => {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(particles[j].x, particles[j].y);
-            ctx.strokeStyle = `hsla(185, 80%, 45%, ${0.04 * (1 - dist / 180)})`;
+            ctx.strokeStyle = `hsla(${primaryHSL}, ${0.04 * (1 - dist / 180)})`;
             ctx.lineWidth = 0.5;
             ctx.stroke();
           }
